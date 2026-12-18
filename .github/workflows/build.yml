@@ -62,12 +62,13 @@ jobs:
         run: |
           set -euo pipefail
           cd "$GITHUB_WORKSPACE/src"
-          tools/bazel run //device/oneplus/pja110:pja110_dist -- --verbose_failures
+          tools/bazel run //device/oneplus/pja110:pja110_dist
 
       - name: List outputs
         if: always()
         run: |
           ls -lh "$GITHUB_WORKSPACE/src/out/pja110_618/dist" || true
+          find "$GITHUB_WORKSPACE/src" -maxdepth 7 -type f \( -name "boot.img" -o -name "vendor_boot.img" -o -name "dtbo.img" -o -name "Image" \) 2>/dev/null | head -30 || true
           find "$GITHUB_WORKSPACE/src/out" -maxdepth 4 -name 'Image' -o -name 'boot.img' -o -name 'vendor_boot.img' -o -name 'dtbo.img' 2>/dev/null | head -20 || true
 
       - name: Upload kernel artifacts
