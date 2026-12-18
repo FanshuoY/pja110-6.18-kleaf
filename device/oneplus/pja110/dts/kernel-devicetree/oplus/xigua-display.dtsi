@@ -1,0 +1,66 @@
+// SPDX-License-Identifier: GPL-2.0-only
+/*
+ * PJA110 (OnePlus Ace 2 Pro / xigua-22851, SM8550) SDE Display +
+ * AA536 P 3 A0001 120Hz DSC CMD Panel + Pixelworks Iris7.
+ * Merged into the xigua main overlay, following uwuGKI aston 6.18 pattern.
+ */
+#include <dt-bindings/iio/qcom,spmi-adc5-gen3-pmk8550.h>
+#include <display/kalama-sde-display-mtp.dtsi>
+#include <oplus/kalama-display-overlay-common.dtsi>
+#include <oplus/xigua-22851-display-kalama-overlay.dtsi>
+#include <oplus/pxlw-iris7-kalama-common.dtsi>
+#include <oplus/pxlw-xigua/dsi-panel-pxlw.dtsi>
+
+/* Adapt parameters to obtain screen temperature */
+&pmk8550_vadc {
+    disp0_con_therm_adc {
+        reg = <PMK8550_ADC5_GEN3_AMUX_THM2_GPIO1_100K_PU>;
+        label = "disp0_con_therm_adc";
+        qcom,pre-scaling = <1 1>;
+        qcom,ratiometric;
+        qcom,hw-settle-time = <200>;
+    };
+};
+
+/*
+ * Linux 6.18 fixes carried over from uwuGKI's SM8550 display bring-up:
+ * keep ABL splash memory mapped into the unsecure SDE SMMU domain, disable
+ * the unsupported secure SDE SMMU context and display paths not used on
+ * PJA110, drop the vendor-only mmrm clock reference.
+ */
+&splash_memory {
+    no-map;
+    iommu-addresses = <&smmu_sde_unsec 0xb8000000 0x02b00000>;
+};
+
+&smmu_sde_unsec {
+    memory-region = <&splash_memory>;
+};
+
+&smmu_sde_sec {
+    status = "disabled";
+};
+
+&sde_dp {
+    status = "disabled";
+};
+
+&sde_rscc {
+    status = "disabled";
+};
+
+&mdss_mdp {
+    /delete-property/ clock-mmrm;
+    connectors = <&sde_dsi &sde_dsi1 &smmu_sde_unsec &sde_wb1 &sde_wb2>;
+};
+
+&sde_dsi {
+    io-channels = <&pmk8550_vadc PMK8550_ADC5_GEN3_AMUX_THM2_GPIO1_100K_PU>;
+    io-channel-names = "disp0_con_therm_adc";
+    qcom,dsi-default-panel = <&dsi_panel_AA536_P_3_A0001_dsc_cmd>;
+};
+
+&L13B {
+    regulator-max-microvolt = <3200000>;
+    qcom,init-voltage = <3000000>;
+};

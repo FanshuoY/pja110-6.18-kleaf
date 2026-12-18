@@ -1,0 +1,111 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<manifest>
+  <remote  name="aosp" fetch="https://android.googlesource.com/" review="https://android-review.googlesource.com/"/>
+    <remote name="uwugki" fetch="https://github.com/uwuGKI/" />
+  <default revision="main-kernel-2026" remote="aosp" sync-j="4"/>
+
+  <project path="build/kernel" name="kernel/build" groups="ddk">
+    <linkfile src="kleaf/bazel.sh" dest="tools/bazel"/>
+    <linkfile src="kleaf/bzlmod/bazel.MODULE.bazel" dest="MODULE.bazel"/>
+  </project>
+  <project path="common" name="kernel_common" remote="uwugki" revision="android17-6.18"/>
+  <project path="common-modules/wonder" name="kernel/common-modules/wonder" revision="android17-6.18"/>
+  <project path="common-modules/trusty" name="kernel/common-modules/trusty"/>
+  <project path="common-modules/virtio-media" name="platform/external/virtio-media"/>
+  <project path="common-modules/virtual-device" name="kernel/common-modules/virtual-device" revision="android17-6.18"/>
+  <project path="devices/google/raviole" name="kernel/devices/google/raviole" revision="android17-6.18-gs101"/>
+  <project path="prebuilts/clang/host/linux-x86" name="platform/prebuilts/clang/host/linux-x86" clone-depth="1" groups="ddk"/>
+  <project path="prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.17-4.8" name="platform/prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.17-4.8" clone-depth="1" groups="ddk"/>
+  <project path="prebuilts/build-tools" name="platform/prebuilts/build-tools" clone-depth="1" groups="ddk"/>
+  <project path="prebuilts/clang-tools" name="platform/prebuilts/clang-tools" clone-depth="1" groups="ddk"/>
+  <project path="prebuilts/kernel-build-tools" name="kernel/prebuilts/build-tools" clone-depth="1" groups="ddk"/>
+  <project path="prebuilts/rust-toolchain/linux-x86" name="platform/prebuilts/rust-toolchain/linux-x86" clone-depth="1" groups="ddk"/>
+  <project path="prebuilts/ndk-r27" name="toolchain/prebuilts/ndk/r27" clone-depth="1" groups="ddk"/>
+
+  <!-- Dependencies for testing (kunit, kselftests, ltp) -->
+  <!-- Uncomment for local testing only -->
+  <!-- project path="kernel/tests" name="kernel/tests" revision="main-kernel" clone-depth="1" / -->
+  <project path="prebuilts/jdk/jdk11" name="platform/prebuilts/jdk/jdk11" clone-depth="1"/>
+  <project path="external/libcap-ng" name="platform/external/libcap-ng"/>
+  <project path="external/libcap" name="platform/external/libcap"/>
+  <project path="test/ltp" name="platform/external/ltp"/>
+
+  <!-- deps for for bzlmod -->
+  <project path="external/bazel-contrib-bazel_features" name="platform/external/bazel-contrib-bazel_features" groups="ddk-external"/>
+  <project path="external/bazel-contrib-rules_devicetree" name="platform/external/bazel-contrib-rules_devicetree" groups="ddk-external"/>
+  <project path="external/bazel-contrib-supply-chain" name="platform/external/bazel-contrib-supply-chain" groups="ddk-external"/>
+  <project path="external/bazel-skylib" name="platform/external/bazel-skylib" groups="ddk-external"/>
+  <project path="external/bazelbuild-bazel-central-registry" name="platform/external/bazelbuild-bazel-central-registry" groups="ddk-external"/>
+  <project path="external/bazelbuild-platforms" name="platform/external/bazelbuild-platforms" groups="ddk-external"/>
+  <project path="external/bazelbuild-rules_cc" name="platform/external/bazelbuild-rules_cc" groups="ddk-external"/>
+  <project path="external/bazelbuild-rules_license" name="platform/external/bazelbuild-rules_license" groups="ddk-external"/>
+  <project path="external/bazelbuild-rules_pkg" name="platform/external/bazelbuild-rules_pkg" groups="ddk-external"/>
+  <project path="external/bazelbuild-rules_python" name="platform/external/bazelbuild-rules_python" groups="ddk-external"/>
+  <project path="external/bazelbuild-rules_rust" name="platform/external/bazelbuild-rules_rust" groups="ddk-external"/>
+  <project path="external/bazelbuild-rules_shell" name="platform/external/bazelbuild-rules_shell" groups="ddk-external"/>
+  <project path="external/python/absl-py" name="platform/external/python/absl-py" groups="ddk-external"/>
+
+  <!-- local_repository()'s dependencies -->
+  <project path="external/argp-standalone" name="platform/external/argp-standalone" groups="ddk"/>
+  <project path="external/avb" name="platform/external/avb" groups="ddk"/>
+  <project path="external/dtc" name="platform/external/dtc" groups="ddk"/>
+  <project path="external/dwarves" name="platform/external/dwarves" groups="ddk"/>
+  <project path="external/kmod" name="platform/external/kmod" groups="ddk"/>
+  <project path="external/lz4" name="platform/external/lz4" groups="ddk"/>
+  <project path="external/obstack" name="platform/external/obstack" groups="ddk"/>
+  <project path="external/pigz" name="platform/external/pigz" groups="ddk"/>
+  <project path="external/toybox" name="platform/external/toybox" groups="ddk"/>
+  <project path="external/zlib" name="platform/external/zlib" groups="ddk"/>
+  <project path="external/zopfli" name="platform/external/zopfli" groups="ddk"/>
+  <project path="external/zstd" name="platform/external/zstd" groups="ddk"/>
+
+  <!-- dependencies for GBL -->
+  <project path="bootable/libbootloader" name="platform/bootable/libbootloader" revision="gbl-android17"/>
+  <project path="external/arm-trusted-firmware" name="platform/external/arm-trusted-firmware"/>
+  <project path="external/boringssl" name="platform/external/boringssl"/>
+  <project path="external/compiler-rt" name="platform/external/compiler-rt"/>
+  <project path="external/libufdt" name="platform/system/libufdt"/>
+  <project path="external/open-dice" name="platform/external/open-dice"/>
+  <project path="external/elfutils" name="platform/external/elfutils"/>
+  <project path="external/googletest" name="platform/external/googletest"/>
+  <project path="external/mtools" name="platform/external/mtools"/>
+  <project path="external/rust/android-crates-io" name="platform/external/rust/android-crates-io"/>
+  <project path="prebuilts/fuchsia_sdk" name="platform/prebuilts/fuchsia_sdk" clone-depth="1" revision="gbl-android17"/>
+  <project path="prebuilts/vmm" name="device/google/cuttlefish_vmm" clone-depth="1" />
+
+  <!-- dependencies for u-boot -->
+  <project path="prebuilts/gcc/linux-x86/aarch64/aarch64-linux-android-4.9" name="platform/prebuilts/gcc/linux-x86/aarch64/aarch64-linux-android-4.9" clone-depth="1" />
+  <project path="prebuilts/gcc/linux-x86/x86/x86_64-linux-android-4.9" name="platform/prebuilts/gcc/linux-x86/x86/x86_64-linux-android-4.9" clone-depth="1" />
+  <project path="u-boot" name="platform/external/u-boot" revision="u-boot-android17" />
+
+  <!-- uwuGKI SM8550 (astonc) Android 17 / Linux 6.18 Kernel Platform -->
+  <project path="vendor/oplus/kernel" name="vendor_oplus_kernel" remote="uwugki" revision="android17-6.18" />
+  <project path="vendor/qcom/opensource/platform-drivers" name="vendor_qcom_opensource_platform-drivers" remote="uwugki" revision="android17-6.18" />
+  <project path="vendor/qcom/opensource/audio-kernel" name="vendor_qcom_opensource_audio-kernel" remote="uwugki" revision="android17-6.18" />
+  <project path="vendor/qcom/opensource/bt-kernel" name="vendor_qcom_opensource_bt-kernel" remote="uwugki" revision="android17-6.18" />
+  <project path="vendor/qcom/opensource/camera-kernel" name="vendor_qcom_opensource_camera-kernel" remote="uwugki" revision="android17-6.18" />
+  <project path="vendor/qcom/opensource/dataipa" name="vendor_qcom_opensource_dataipa" remote="uwugki" revision="android17-6.18" />
+  <project path="vendor/qcom/opensource/datarmnet" name="vendor_qcom_opensource_datarmnet" remote="uwugki" revision="android17-6.18" />
+  <project path="vendor/qcom/opensource/datarmnet-ext" name="vendor_qcom_opensource_datarmnet-ext" remote="uwugki" revision="android17-6.18" />
+  <project path="vendor/qcom/opensource/display-drivers" name="vendor_qcom_opensource_display-drivers" remote="uwugki" revision="android17-6.18" />
+  <project path="vendor/qcom/opensource/eva-kernel" name="vendor_qcom_opensource_eva-kernel" remote="uwugki" revision="android17-6.18" />
+  <project path="vendor/qcom/opensource/graphics-kernel" name="vendor_qcom_opensource_graphics-kernel" remote="uwugki" revision="android17-6.18" />
+  <project path="vendor/qcom/opensource/mm-drivers" name="vendor_qcom_opensource_mm-drivers" remote="uwugki" revision="android17-6.18" />
+  <project path="vendor/qcom/opensource/mmrm-driver" name="vendor_qcom_opensource_mmrm-driver" remote="uwugki" revision="android17-6.18" />
+  <project path="vendor/qcom/opensource/securemsm-kernel" name="vendor_qcom_opensource_securemsm-kernel" remote="uwugki" revision="android17-6.18" />
+  <project path="vendor/qcom/opensource/video-driver" name="vendor_qcom_opensource_video-driver" remote="uwugki" revision="android17-6.18" />
+  <project path="vendor/qcom/opensource/wlan/fw-api" name="vendor_qcom_opensource_wlan_fw-api" remote="uwugki" revision="android17-6.18" />
+  <project path="vendor/qcom/opensource/wlan/platform" name="vendor_qcom_opensource_wlan_platform" remote="uwugki" revision="android17-6.18" />
+  <project path="vendor/qcom/opensource/wlan/qca-wifi-host-cmn" name="vendor_qcom_opensource_wlan_qca-wifi-host-cmn" remote="uwugki" revision="android17-6.18" />
+  <project path="vendor/qcom/opensource/wlan/qcacld-3.0" name="vendor_qcom_opensource_wlan_qcacld-3.0" remote="uwugki" revision="android17-6.18" />
+  <project path="vendor/qcom/proprietary/kernel-devicetree" name="vendor_qcom_proprietary_kernel-devicetree" remote="uwugki" revision="android17-6.18" />
+  <project path="vendor/qcom/proprietary/audio-devicetree" name="vendor_qcom_proprietary_audio-devicetree" remote="uwugki" revision="android17-6.18" />
+  <project path="vendor/qcom/proprietary/bt-devicetree" name="vendor_qcom_proprietary_bt-devicetree" remote="uwugki" revision="android17-6.18" />
+  <project path="vendor/qcom/proprietary/camera-devicetree" name="vendor_qcom_proprietary_camera-devicetree" remote="uwugki" revision="android17-6.18" />
+  <project path="vendor/qcom/proprietary/data-devicetree" name="vendor_qcom_proprietary_data-devicetree" remote="uwugki" revision="android17-6.18" />
+  <project path="vendor/qcom/proprietary/display-devicetree" name="vendor_qcom_proprietary_display-devicetree" remote="uwugki" revision="android17-6.18" />
+  <project path="vendor/qcom/proprietary/eva-devicetree" name="vendor_qcom_proprietary_eva-devicetree" remote="uwugki" revision="android17-6.18" />
+  <project path="vendor/qcom/proprietary/graphics-devicetree" name="vendor_qcom_proprietary_graphics-devicetree" remote="uwugki" revision="android17-6.18" />
+  <project path="vendor/qcom/proprietary/video-devicetree" name="vendor_qcom_proprietary_video-devicetree" remote="uwugki" revision="android17-6.18" />
+  <project path="vendor/qcom/proprietary/wlan-devicetree" name="vendor_qcom_proprietary_wlan-devicetree" remote="uwugki" revision="android17-6.18" />
+</manifest>

@@ -1,0 +1,146 @@
+# SPDX-License-Identifier: GPL-2.0
+
+load("@rules_devicetree//devicetree:devicetree_library.bzl", "devicetree_library")
+load("@rules_devicetree//devicetree:dtb.bzl", "dtb")
+load("@rules_devicetree//devicetree:dtb_composite.bzl", "dtb_composite")
+load("@rules_devicetree//devicetree:dtbo.bzl", "dtbo")
+
+package(default_visibility = ["//visibility:public"])
+
+devicetree_library(
+    name = "sm8550_dt_headers",
+    hdrs = glob(
+        [
+            "include/**/*.h",
+            "qcom/**/*.dtsi",
+            "qcom/**/*.dts",
+            "qcom/**/*.h",
+            "oplus/**/*.dtsi",
+            "oplus/**/*.h",
+        ],
+        allow_empty = True,
+    ),
+    includes = [
+        "include",
+        "qcom",
+        "oplus",
+    ],
+    deps = [
+        "//vendor/qcom/proprietary/audio-devicetree:audio_dt_headers",
+        "//vendor/qcom/proprietary/camera-devicetree:camera_dt_headers",
+        "//vendor/qcom/proprietary/display-devicetree:display_dt_headers",
+        "//vendor/qcom/proprietary/graphics-devicetree:graphics_dt_headers",
+        "//vendor/qcom/proprietary/eva-devicetree:eva_dt_headers",
+        "//vendor/qcom/proprietary/video-devicetree:video_dt_headers",
+        "//vendor/qcom/proprietary/bt-devicetree:bt_dt_headers",
+        "//vendor/qcom/proprietary/data-devicetree:dataipa_dt_headers",
+        "//vendor/qcom/proprietary/wlan-devicetree:wlan_dt_headers",
+    ],
+)
+
+_KALAMA_BASE_DTBS = [
+    "kalama",
+    "kalama-v2",
+    "kalamap",
+    "kalamap-v2",
+]
+
+[
+    dtb(
+        name = base + ".dtb",
+        srcs = ["qcom/" + base + ".dts"],
+        dtcopts = ["-Wno-unit_address_vs_reg", "-Wno-simple_bus_reg", "-Wno-avoid_unnecessary_addr_size"],
+        generate_symbols = True,
+        deps = [":sm8550_dt_headers"],
+    )
+    for base in _KALAMA_BASE_DTBS
+]
+
+_ASTON_OVERLAYS = [
+    "aston-23801-kalama-overlay",
+    "aston-23801-kalama-overlay-v2",
+    "aston-23801-kalama-overlay-T0",
+    "aston-23801-kalama-overlay-EVB",
+    "aston-23861-kalama-overlay",
+    "aston-23861-kalama-overlay-T0",
+]
+
+[
+    dtbo(
+        name = ov + ".dtbo",
+        srcs = ["oplus/" + ov + ".dtso"],
+        dtcopts = ["-@", "-Wno-unit_address_vs_reg", "-Wno-simple_bus_reg", "-Wno-avoid_unnecessary_addr_size"],
+        deps = [":sm8550_dt_headers"],
+    )
+    for ov in _ASTON_OVERLAYS
+]
+
+# Pre-merged composite DTBs (equivalent to BOARD_USES_QCOM_MERGE_DTBS_SCRIPT := true)
+dtb_composite(
+    name = "kalama-aston-23801.dtb",
+    base = ":kalama.dtb",
+    overlays = [":aston-23801-kalama-overlay.dtbo"],
+)
+
+dtb_composite(
+    name = "kalama-v2-aston-23801-v2.dtb",
+    base = ":kalama-v2.dtb",
+    overlays = [":aston-23801-kalama-overlay-v2.dtbo"],
+)
+
+dtb_composite(
+    name = "kalama-v2-aston-23801.dtb",
+    base = ":kalama-v2.dtb",
+    overlays = [":aston-23801-kalama-overlay.dtbo"],
+)
+
+dtb_composite(
+    name = "kalama-aston-23861.dtb",
+    base = ":kalama.dtb",
+    overlays = [":aston-23861-kalama-overlay.dtbo"],
+)
+
+dtb_composite(
+    name = "kalama-v2-aston-23861.dtb",
+    base = ":kalama-v2.dtb",
+    overlays = [":aston-23861-kalama-overlay.dtbo"],
+)
+
+# Base SoC DTBs ONLY in dtb.img (`qcom,board-id = <0 0>`) so ABL overlays dtbo.img once cleanly!
+filegroup(
+    name = "aston_merged_dtbs",
+    # ABL provides less than 2 MiB for the base DTB bundle. Keep all four
+    # consumer SM8550 revisions; SG/QCM reference boards are not Aston.
+    srcs = [":" + base + ".dtb" for base in ["kalama", "kalama-v2", "kalamap", "kalamap-v2"]],
+)
+
+filegroup(
+    name = "aston_dtbos",
+    srcs = [":" + ov + ".dtbo" for ov in _ASTON_OVERLAYS],
+)
+
+# --- PJA110 (OnePlus Ace 2 Pro / xigua-22851) additions ---
+_XIGUA_OVERLAYS = [
+    "xigua-22851-kalama-overlay",
+    "xigua-22851-kalama-overlay-EVB",
+]
+
+[
+    dtbo(
+        name = ov + ".dtbo",
+        srcs = ["oplus/" + ov + ".dtso"],
+        dtcopts = ["-@", "-Wno-unit_address_vs_reg", "-Wno-simple_bus_reg", "-Wno-avoid_unnecessary_addr_size"],
+        deps = [":sm8550_dt_headers"],
+    )
+    for ov in _XIGUA_OVERLAYS
+]
+
+filegroup(
+    name = "pja110_merged_dtbs",
+    srcs = [":" + base + ".dtb" for base in ["kalama", "kalama-v2", "kalamap", "kalamap-v2"]],
+)
+
+filegroup(
+    name = "pja110_dtbos",
+    srcs = [":" + ov + ".dtbo" for ov in _XIGUA_OVERLAYS],
+)

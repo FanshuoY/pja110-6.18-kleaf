@@ -1,0 +1,424 @@
+# SPDX-License-Identifier: GPL-2.0
+
+load("@bazel_skylib//rules:write_file.bzl", "write_file")
+load("@rules_pkg//pkg:install.bzl", "pkg_install")
+load("@rules_pkg//pkg:mappings.bzl", "pkg_files", "strip_prefix")
+load("//build/kernel/kleaf:hermetic_tools.bzl", "hermetic_genrule")
+load(
+    "//build/kernel/kleaf:kernel.bzl",
+    "dtb_image",
+    "dtbo_image",
+    "initramfs",
+    "kernel_build",
+    "kernel_modules_install",
+    "system_dlkm_image",
+    "vendor_boot_image",
+    "vendor_dlkm_image",
+)
+load("//common:bazel/modules.bzl", "get_gki_modules_list", "get_kunit_modules_list")
+load(":local_module_build.bzl", "LOCAL_SUPPLEMENTAL_IN_TREE_MODULES")
+
+package(default_visibility = ["//visibility:public"])
+
+_PJA110_IN_TREE_MODULES = [
+    # keep sorted
+    "drivers/dma/qcom/gpi.ko",
+    "drivers/hwspinlock/qcom_hwspinlock.ko",
+    "drivers/i2c/busses/i2c-qcom-geni.ko",
+    "drivers/input/misc/pm8941-pwrkey.ko",
+    "drivers/irqchip/qcom-pdc.ko",
+    "drivers/mailbox/qcom-ipcc.ko",
+    "drivers/mfd/qcom-spmi-pmic.ko",
+    "drivers/misc/fastrpc.ko",
+    "drivers/nvmem/nvmem_qcom-spmi-sdam.ko",
+    "drivers/nvmem/nvmem_qfprom.ko",
+    "drivers/phy/phy-snps-eusb2.ko",
+    "drivers/phy/qualcomm/phy-qcom-eusb2-repeater.ko",
+    "drivers/phy/qualcomm/phy-qcom-qmp-ufs.ko",
+    "drivers/pinctrl/qcom/pinctrl-spmi-gpio.ko",
+    "drivers/pinctrl/qcom/pinctrl-spmi-mpp.ko",
+    "drivers/power/reset/nvmem-reboot-mode.ko",
+    "drivers/power/reset/qcom-pon.ko",
+    "drivers/power/reset/reboot-mode.ko",
+    "drivers/remoteproc/qcom_common.ko",
+    "drivers/remoteproc/qcom_pil_info.ko",
+    "drivers/remoteproc/qcom_q6v5.ko",
+    "drivers/remoteproc/qcom_q6v5_pas.ko",
+    "drivers/remoteproc/qcom_sysmon.ko",
+    "drivers/rpmsg/qcom_glink.ko",
+    "drivers/rpmsg/qcom_glink_smem.ko",
+    "drivers/rtc/rtc-pm8xxx.ko",
+    "drivers/soc/qcom/cmd-db.ko",
+    "drivers/soc/qcom/llcc-qcom.ko",
+    "drivers/soc/qcom/mdt_loader.ko",
+    "drivers/soc/qcom/qcom-geni-se.ko",
+    "drivers/soc/qcom/qcom_aoss.ko",
+    "drivers/soc/qcom/qcom_ice.ko",
+    "drivers/soc/qcom/qcom_pd_mapper.ko",
+    "drivers/soc/qcom/qcom_pdr_msg.ko",
+    "drivers/soc/qcom/qmi_helpers.ko",
+    "drivers/soc/qcom/rmtfs_mem.ko",
+    "drivers/soc/qcom/smem.ko",
+    "drivers/soc/qcom/smp2p.ko",
+    "drivers/soc/qcom/socinfo.ko",
+    "drivers/spi/spi-geni-qcom.ko",
+    "drivers/spmi/spmi-pmic-arb.ko",
+    "drivers/thermal/qcom/qcom_tsens.ko",
+    "drivers/tty/serial/qcom_geni_serial.ko",
+    "drivers/ufs/host/ufs-qcom.ko",
+    "drivers/usb/phy/phy-generic.ko",
+    "net/qrtr/qrtr.ko",
+    "net/qrtr/qrtr-smd.ko",
+] + LOCAL_SUPPLEMENTAL_IN_TREE_MODULES
+
+_PJA110_EXTERNAL_MODULES = [
+    # QCOM platform-drivers (msm-5.15 in-tree drivers in standard kernel tree)
+    "//vendor/qcom/opensource/platform-drivers:core_ddk_modules",
+    "//vendor/qcom/opensource/platform-drivers:clock_modules",
+    "//vendor/qcom/opensource/platform-drivers:platform_modules",
+    "//vendor/qcom/opensource/platform-drivers/drivers/input/misc:qcom_hv_haptics",
+    # QCOM independent CLO techpacks
+    "//vendor/qcom/opensource/audio-kernel:audio_modules",
+    "//vendor/qcom/opensource/audio-kernel/hdmi_codec:hdmi_codec_modules",
+    "//vendor/qcom/opensource/bt-kernel:bt_modules",
+    "//vendor/qcom/opensource/camera-kernel:camera_modules",
+    "//vendor/qcom/opensource/dataipa:dataipa_modules",
+    "//vendor/qcom/opensource/datarmnet:datarmnet_modules",
+    "//vendor/qcom/opensource/datarmnet-ext:datarmnet_ext_modules",
+    "//vendor/qcom/opensource/display-drivers:display_modules",
+    "//vendor/qcom/opensource/eva-kernel:eva_modules",
+    "//vendor/qcom/opensource/graphics-kernel:msm_kgsl",
+    "//vendor/qcom/opensource/mm-drivers:mm_drivers_modules",
+    "//vendor/qcom/opensource/mmrm-driver:mmrm_modules",
+    "//vendor/qcom/opensource/securemsm-kernel:hwkm",
+    "//vendor/qcom/opensource/securemsm-kernel:qseecom_proxy",
+    "//vendor/qcom/opensource/securemsm-kernel:smcinvoke_dlkm",
+    "//vendor/qcom/opensource/video-driver:video_modules",
+    "//vendor/qcom/opensource/wlan/platform:wlan_platform_modules",
+    "//vendor/qcom/opensource/wlan/qcacld-3.0:qcacld_modules",
+    # OPlus vendor kernel modules
+    "//vendor/oplus/kernel:synaptics_tcm2",
+    "//vendor/oplus/kernel/audio:oplus_audio_modules",
+    "//vendor/oplus/kernel/biometrics:oplus_biometrics_modules",
+    "//vendor/oplus/kernel/charger:oplus_charger_modules",
+    "//vendor/oplus/kernel/core:oplus_core_modules",
+    "//vendor/oplus/kernel/input:oplus_input_modules",
+    "//vendor/oplus/kernel/ir:oplus_ir_modules",
+    "//vendor/oplus/kernel/network:oplus_network_modules",
+    "//vendor/oplus/kernel/nfc:oplus_nfc_modules",
+    "//vendor/oplus/kernel/sensor:oplus_sensor_modules",
+    "//vendor/oplus/kernel/thermal:oplus_thermal_modules",
+    "//vendor/oplus/kernel/vibrator:oplus_vibrator_modules",
+]
+
+_PJA110_VENDOR_RAMDISK_LOAD_ORDER = [
+    "gh_virt_wdt.ko",
+    "cmd-db.ko",
+    "qcom_rpmh.ko",
+    "qcom_hwspinlock.ko",
+    "smem.ko",
+    "minidump.ko",
+    "qcom_wdt_core.ko",
+    "socinfo.ko",
+    "llcc-qcom.ko",
+    "qcom-pdc.ko",
+    "qcom-ipcc.ko",
+    "spmi-pmic-arb.ko",
+    "qcom-spmi-pmic.ko",
+    "bcl_pmic5.ko",
+    "nvmem_qcom-spmi-sdam.ko",
+    "nvmem_qfprom.ko",
+    "rpmh-regulator.ko",
+    "stub-regulator.ko",
+    "clk-qcom.ko",
+    "gdsc-regulator.ko",
+    "clk-rpmh.ko",
+    "gcc-kalama.ko",
+    "tcsrcc-kalama.ko",
+    "dispcc-kalama.ko",
+    "gpucc-kalama.ko",
+    "videocc-kalama.ko",
+    "camcc-kalama.ko",
+    "pinctrl-msm.ko",
+    "pinctrl-kalama.ko",
+    "pinctrl-spmi-gpio.ko",
+    "pinctrl-spmi-mpp.ko",
+    "icc-bcm-voter.ko",
+    "qnoc-qos.ko",
+    "icc-rpmh.ko",
+    "qnoc-kalama.ko",
+    "qcom-pon.ko",
+    "pm8941-pwrkey.ko",
+    "rtc-pm8xxx.ko",
+    "reboot-mode.ko",
+    "nvmem-reboot-mode.ko",
+    "qcom-reboot-reason.ko",
+    "phy-generic.ko",
+    "phy-qcom-eusb2-repeater.ko",
+    "phy-snps-eusb2.ko",
+    "qcom-dma-heaps.ko",
+    "qseecom_proxy.ko",
+    "smcinvoke_dlkm.ko",
+    "qcom_ice.ko",
+    "msm_qmp.ko",
+    "tmecom_intf.ko",
+    "phy-qcom-qmp-ufs.ko",
+    "ufs-qcom.ko",
+    "qcom_aoss.ko",
+    "gpi.ko",
+    "qcom-geni-se.ko",
+    "i2c-qcom-geni.ko",
+    "spi-geni-qcom.ko",
+    "qcom_geni_serial.ko",
+    "qcom_tsens.ko",
+    "smp2p.ko",
+    "qcom_glink.ko",
+    "qcom_glink_smem.ko",
+    "qrtr.ko",
+    "qrtr-smd.ko",
+    "qmi_helpers.ko",
+    "mdt_loader.ko",
+    "qcom_pil_info.ko",
+    "qcom_smd.ko",
+    "qcom_common.ko",
+    "qcom_sysmon.ko",
+    "qcom_q6v5.ko",
+    "qcom_q6v5_pas.ko",
+    "rmtfs_mem.ko",
+    "fastrpc.ko",
+    "msm_kgsl.ko",
+    "synaptics_tcm2.ko",
+    "zsmalloc.ko",
+    "zram.ko",
+    "rfkill.ko",
+    "cfg80211.ko",
+]
+
+kernel_build(
+    name = "pja110_kernel",
+    srcs = ["//common:kernel_aarch64_sources"],
+    outs = [
+        "Image",
+        "Image.lz4",
+        "System.map",
+        "modules.builtin",
+        "modules.builtin.modinfo",
+        "vmlinux",
+        "vmlinux.symvers",
+    ],
+    arch = "arm64",
+    ddk_module_headers = ["//common:all_headers_aarch64"],
+    defconfig = "//common:arch/arm64/configs/gki_defconfig",
+    implicit_outs = [
+        "scripts/sign-file",
+        "certs/signing_key.pem",
+        "certs/signing_key.x509",
+    ],
+    kmi_symbol_list_strict_mode = False,
+    make_goals = [
+        "Image",
+        "Image.lz4",
+        "modules",
+    ],
+    makefile = "//common:Makefile",
+    module_outs = get_gki_modules_list("arm64") +
+                  get_kunit_modules_list("arm64") +
+                  _PJA110_IN_TREE_MODULES,
+    pre_defconfig_fragments = [":pja110_gki.fragment", ":local_modules.fragment"],
+    post_defconfig_fragments = [":pja110_board.fragment"],
+    strip_modules = True,
+    trim_nonlisted_kmi = False,
+)
+
+kernel_modules_install(
+    name = "pja110_modules_install",
+    kernel_build = ":pja110_kernel",
+    kernel_modules = _PJA110_EXTERNAL_MODULES,
+)
+
+write_file(
+    name = "pja110_vendor_boot_modules_list",
+    out = "pja110_vendor_boot.modules.load",
+    content = _PJA110_VENDOR_RAMDISK_LOAD_ORDER + [""],
+)
+
+initramfs(
+    name = "pja110_initramfs",
+    kernel_modules_install = ":pja110_modules_install",
+    modules_list = ":pja110_vendor_boot_modules_list",
+    modules_load = ":pja110_vendor_boot_modules_list",
+    ramdisk_compression = "lz4",
+    trim_unused_modules = True,
+)
+
+dtb_image(
+    name = "pja110_dtb",
+    srcs = ["//vendor/qcom/proprietary/kernel-devicetree:pja110_merged_dtbs"],
+    out = "dtb.img",
+)
+
+dtbo_image(
+    name = "pja110_dtbo_unsigned",
+    srcs = ["//vendor/qcom/proprietary/kernel-devicetree:pja110_dtbos"],
+    opts = ["--page_size=4096"],
+)
+
+hermetic_genrule(
+    name = "pja110_dtbo",
+    srcs = [
+        ":pja110_dtbo_unsigned",
+        "@avb_test//:data/testkey_rsa4096.pem",
+    ],
+    outs = ["dtbo.img"],
+    cmd = """
+        cp $(location :pja110_dtbo_unsigned) $@
+        chmod +w $@
+        $(location //prebuilts/kernel-build-tools:avbtool) add_hash_footer \
+            --image $@ \
+            --partition_name dtbo \
+            --partition_size 25165824 \
+            --key $(location @avb_test//:data/testkey_rsa4096.pem) \
+            --algorithm SHA256_RSA4096
+    """,
+    tools = ["//prebuilts/kernel-build-tools:avbtool"],
+)
+
+hermetic_genrule(
+    name = "pja110_boot",
+    srcs = [
+        ":pja110_kernel/Image",
+        "@avb_test//:data/testkey_rsa4096.pem",
+    ],
+    outs = ["boot.img"],
+    cmd = """
+        $(location //build/kernel:mkbootimg) \
+            --header_version 4 \
+            --kernel $(location :pja110_kernel/Image) \
+            --os_version 16.0.0 \
+            --os_patch_level 2026-12 \
+            --output $@
+        chmod +w $@
+        $(location //prebuilts/kernel-build-tools:avbtool) add_hash_footer \
+            --image $@ \
+            --partition_name boot \
+            --partition_size 201326592 \
+            --key $(location @avb_test//:data/testkey_rsa4096.pem) \
+            --algorithm SHA256_RSA4096
+    """,
+    tools = [
+        "//build/kernel:mkbootimg",
+        "//prebuilts/kernel-build-tools:avbtool",
+    ],
+)
+
+_PJA110_VENDOR_CMDLINE = "panic=5 nosoftlockup fw_devlink=permissive loglevel=8 printk.devkmsg=on msm_drm.dsi_display0=qcom,mdss_dsi_panel_AA536_P_3_A0001_dsc_cmd: oplus_sensor.dsi_display0=qcom,mdss_dsi_panel_AA536_P_3_A0001_dsc_cmd: oplus_bsp_tp_custom.dsi_display0=qcom,mdss_dsi_panel_AA536_P_3_A0001_dsc_cmd:synaptics-s3910 ssc_interact.dsi_display0=qcom,mdss_dsi_panel_AA536_P_3_A0001_dsc_cmd:"
+
+vendor_boot_image(
+    name = "pja110_vendor_boot_unsigned",
+    outs = ["vendor_boot.img"],
+    dtb_image = ":pja110_dtb",
+    header_version = 4,
+    initramfs = ":pja110_initramfs",
+    kernel_build = ":pja110_kernel",
+    kernel_vendor_cmdline = "nosoftlockup",
+    ramdisk_compression = "lz4",
+    unpack_ramdisk = True,
+    vendor_bootconfig = [
+        "androidboot.hardware=qcom",
+        "androidboot.memcg=1",
+        "androidboot.usbcontroller=a600000.dwc3",
+        "androidboot.bootdevice=1d84000.ufshc",
+        "androidboot.boot_devices=soc/1d84000.ufshc",
+        "androidboot.prjname=22851",
+        "androidboot.mode=smpl",
+        "androidboot.product.hardware.sku=7",
+        "androidboot.dtbo_idx=0",
+        "androidboot.dtb_idx=1",
+        "androidboot.fstab_suffix=default",
+        "androidboot.force_normal_boot=0",
+    ],
+    vendor_fstab = ":fstab.default",
+)
+
+hermetic_genrule(
+    name = "pja110_vendor_boot",
+    srcs = [
+        ":pja110_vendor_boot_unsigned",
+        "@avb_test//:data/testkey_rsa4096.pem",
+    ],
+    outs = ["vendor_boot.img"],
+    cmd = """
+        RAW_VB=""
+        for f in $(locations :pja110_vendor_boot_unsigned); do
+            case "$$f" in
+                */vendor_boot.img) RAW_VB="$$f" ;;
+            esac
+        done
+        TMP_UNPACK="$@.unpack"
+        rm -rf "$$TMP_UNPACK"
+        mkdir -p "$$TMP_UNPACK"
+        $(location //build/kernel:unpack_bootimg) --boot_img "$$RAW_VB" --out "$$TMP_UNPACK" >/dev/null
+        test ! -e "$$TMP_UNPACK/vendor_ramdisk01"
+        $(location //build/kernel:mkbootimg) \
+            --header_version 4 \
+            --base 0x00000000 \
+            --pagesize 4096 \
+            --dtb "$$TMP_UNPACK/dtb" \
+            --vendor_ramdisk "$$TMP_UNPACK/vendor_ramdisk00" \
+            --vendor_bootconfig "$$TMP_UNPACK/bootconfig" \
+            --vendor_cmdline '""" + _PJA110_VENDOR_CMDLINE + """ bootconfig' \
+            --vendor_boot $@
+        rm -rf "$$TMP_UNPACK"
+        chmod +w $@
+        $(location //prebuilts/kernel-build-tools:avbtool) add_hash_footer \
+            --image $@ \
+            --partition_name vendor_boot \
+            --partition_size 201326592 \
+            --key $(location @avb_test//:data/testkey_rsa4096.pem) \
+            --algorithm SHA256_RSA4096
+    """,
+    tools = [
+        "//build/kernel:mkbootimg",
+        "//build/kernel:unpack_bootimg",
+        "//prebuilts/kernel-build-tools:avbtool",
+    ],
+)
+
+vendor_dlkm_image(
+    name = "pja110_vendor_dlkm",
+    build_flatten = True,
+    fs_type = "erofs",
+    kernel_modules_install = ":pja110_modules_install",
+    modules_list = ":pja110_vendor_dlkm.modules.load",
+    vendor_boot_modules_load = ":pja110_vendor_boot_modules_list",
+)
+
+system_dlkm_image(
+    name = "pja110_system_dlkm",
+    build_flatten = True,
+    fs_types = ["erofs"],
+    kernel_modules_install = ":pja110_modules_install",
+)
+
+pkg_files(
+    name = "pja110_dist_files",
+    srcs = [
+        ":pja110_boot",
+        ":pja110_dtb",
+        ":pja110_dtbo",
+        ":pja110_initramfs",
+        ":pja110_kernel",
+        ":pja110_modules_install",
+        ":pja110_system_dlkm",
+        ":pja110_vendor_boot",
+        ":pja110_vendor_dlkm",
+    ],
+    strip_prefix = strip_prefix.files_only(),
+    visibility = ["//visibility:private"],
+)
+
+pkg_install(
+    name = "pja110_dist",
+    srcs = [":pja110_dist_files"],
+    destdir = "out/pja110_618/dist",
+)
